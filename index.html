@@ -1,0 +1,638 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gulungin - Telur Gulung</title>
+<style>
+:root{
+ --orange:#ed861f;--yellow:#ffdc78;--cream:#fff9ed;
+ --brown:#633b20;--red:#d94b36;--white:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--cream);color:var(--brown)}
+header{background:var(--orange);color:white;padding:16px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h2{margin:0}
+nav{display:flex;flex-wrap:wrap;gap:5px}
+button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;font-weight:bold}
+nav button{background:var(--yellow);color:var(--brown)}
+.primary{background:var(--orange);color:white}
+.secondary{background:var(--yellow);color:var(--brown)}
+.danger{background:var(--red);color:white}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hero{text-align:center;padding:55px 15px;background:linear-gradient(130deg,#ffdf8b,#fff0d0)}
+.hero h1{font-size:42px;margin:10px}
+.hero p{font-size:17px}
+.container{max-width:1100px;margin:25px auto;padding:0 15px}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+.card,.panel{background:white;border-radius:14px;padding:16px;box-shadow:0 3px 12px #633b2012;margin-bottom:15px}
+.card img{width:100%;height:160px;object-fit:cover;border-radius:10px}
+.card h3{margin-bottom:5px}
+.price{color:#d66b16;font-weight:bold}
+input,select,textarea{width:100%;padding:11px;margin:6px 0 13px;border:1px solid #e5c9a5;border-radius:8px;background:white}
+label{font-size:14px;font-weight:bold}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>*{flex:1;min-width:170px}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;background:white}
+td,th{padding:10px;border-bottom:1px solid #eee0ce;text-align:left;font-size:13px}
+th{background:#ffedc9}
+h2.section{color:var(--orange)}
+.small{font-size:12px;color:#98775e}
+.stat{background:#fff0d2;border-radius:12px;padding:15px}
+.stat h2{margin:8px 0}
+footer{text-align:center;background:var(--brown);color:white;padding:22px;margin-top:40px}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--brown);color:white;padding:14px 20px;border-radius:10px;display:none;z-index:99}
+hr{border:0;border-top:1px solid #eee0ce;margin:14px 0}
+@media(max-width:600px){
+ .hero h1{font-size:30px}
+ header{justify-content:center}
+ table{font-size:11px}
+ td,th{padding:7px}
+}
+@media print{
+ header,nav,footer,.no-print{display:none!important}
+ body{background:white}
+ .panel{box-shadow:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <h2>🌭 Gulungin</h2>
+ <nav>
+  <button onclick="showPage('home')">Beranda</button>
+  <button onclick="showPage('cart')">Keranjang (<span id="cartCount">0</span>)</button>
+  <button onclick="showPage('login')">Login Admin</button>
+ </nav>
+</header>
+
+<section id="home">
+ <div class="hero">
+  <h1>Gulungin 🌭</h1>
+  <h3>Gurih, Renyah, Bikin Nagih!</h3>
+  <p>Telur gulung hangat dengan saus favoritmu.</p>
+  <button class="primary" onclick="document.getElementById('menu').scrollIntoView()">Pesan Sekarang</button>
+ </div>
+ <div class="container" id="menu">
+  <h2 class="section">🍳 Menu Telur Gulung</h2>
+  <div class="products" id="productList"></div>
+ </div>
+</section>
+
+<section id="cart" class="container hidden">
+ <h2>🛒 Keranjang Belanja</h2>
+ <div class="panel" id="cartItems"></div>
+ <button class="primary" onclick="showPage('checkout')">Lanjut Checkout</button>
+</section>
+
+<section id="checkout" class="container hidden">
+ <h2>🧾 Checkout Pesanan</h2>
+ <div class="panel">
+  <label>Nama pembeli</label>
+  <input id="buyer" placeholder="Nama lengkap">
+  <label>Nomor WhatsApp</label>
+  <input id="phone" placeholder="08xxxxxxxxxx">
+  <label>Alamat pengiriman</label>
+  <textarea id="address" placeholder="Alamat lengkap"></textarea>
+  <label>Pilihan pengiriman</label>
+  <select id="shipping" onchange="renderCheckout()">
+   <option value="5000">Reguler - Rp5.000</option>
+   <option value="10000">Express - Rp10.000</option>
+   <option value="15000">Same Day - Rp15.000</option>
+   <option value="0">Ambil di tempat - Gratis</option>
+  </select>
+  <label>Pilih voucher</label>
+  <select id="voucher" onchange="renderCheckout()">
+   <option value="0">Tanpa voucher</option>
+   <option value="3000">HEMAT3 - Potongan Rp3.000</option>
+   <option value="5000">HEMAT5 - Potongan Rp5.000</option>
+   <option value="10">GULUNG10 - Diskon 10%</option>
+  </select>
+  <label>Metode pembayaran</label>
+  <select id="payment">
+   <option>QRIS</option>
+   <option>Transfer Bank</option>
+   <option>COD</option>
+  </select>
+  <div id="checkoutSummary"></div>
+  <button class="primary" onclick="placeOrder()">Buat Pesanan</button>
+ </div>
+</section>
+
+<section id="tracking" class="container hidden">
+ <h2>🎉 Pesanan Berhasil!</h2>
+ <div class="panel" id="trackingInfo"></div>
+ <button class="primary" onclick="showPage('home')">Kembali Belanja</button>
+</section>
+
+<section id="login" class="container hidden">
+ <h2>🔐 Login Dashboard</h2>
+ <div class="panel" style="max-width:430px">
+  <label>Login sebagai</label>
+  <select id="role">
+   <option value="owner">Owner</option>
+   <option value="cashier">Kasir</option>
+  </select>
+  <label>Username</label>
+  <input id="username" placeholder="Username">
+  <label>Password</label>
+  <input id="password" type="password" placeholder="Password">
+  <button class="primary" onclick="login()">Masuk</button>
+  <p class="small">Owner: owner / owner123<br>Kasir: kasir / kasir123</p>
+ </div>
+</section>
+
+<section id="dashboard" class="container hidden">
+ <div class="row">
+  <h2>📊 Dashboard <span id="dashRole"></span></h2>
+  <button class="danger" style="max-width:100px;height:40px" onclick="logout()">Logout</button>
+ </div>
+ <div class="row no-print">
+  <button class="primary" onclick="dashTab('orders')">Pesanan</button>
+  <button class="primary ownerOnly" onclick="dashTab('products')">Kelola Menu</button>
+  <button class="primary ownerOnly" onclick="dashTab('expenses')">Pengeluaran</button>
+  <button class="primary" onclick="dashTab('sales')">Rekap Penjualan</button>
+ </div>
+
+ <div id="tab-orders" class="panel">
+  <h3>📥 Pesanan Masuk</h3>
+  <div id="orderTable"></div>
+ </div>
+
+ <div id="tab-products" class="panel hidden">
+  <h3>🍳 Kelola Menu</h3>
+  <label>Nama menu</label>
+  <input id="pname" placeholder="Contoh: Telur Gulung Sosis">
+  <div class="row">
+   <div><label>Harga per porsi</label><input id="pprice" type="number" placeholder="Harga"></div>
+   <div><label>Stok porsi</label><input id="pstock" type="number" placeholder="Stok"></div>
+  </div>
+  <label>URL foto menu</label>
+  <input id="pimage" placeholder="https://...">
+  <label>Upload foto dari perangkat</label>
+  <input id="pfile" type="file" accept="image/*">
+  <input id="editId" type="hidden">
+  <button class="primary" onclick="saveProduct()">Simpan Menu</button>
+  <div id="manageProducts"></div>
+ </div>
+
+ <div id="tab-expenses" class="panel hidden">
+  <h3>💰 Dashboard Pengeluaran</h3>
+  <div class="row">
+   <div>
+    <label>Nama pengeluaran</label>
+    <input id="ename" placeholder="Contoh: Beli telur">
+   </div>
+   <div>
+    <label>Kategori</label>
+    <select id="ecat">
+     <option>Telur</option>
+     <option>Minyak goreng</option>
+     <option>Tepung</option>
+     <option>Bumbu</option>
+     <option>Sosis</option>
+     <option>Bakso</option>
+     <option>Saus</option>
+     <option>Tusuk sate</option>
+     <option>Kemasan</option>
+     <option>Gas</option>
+     <option>Peralatan</option>
+     <option>Operasional</option>
+    </select>
+   </div>
+   <div>
+    <label>Jumlah barang</label>
+    <input id="eqty" type="number" min="1" value="1">
+   </div>
+   <div>
+    <label>Harga satuan</label>
+    <input id="eprice" type="number" placeholder="Harga">
+   </div>
+   <div>
+    <label>Tanggal pengeluaran</label>
+    <input id="edate" type="date">
+   </div>
+  </div>
+  <input id="expenseEdit" type="hidden">
+  <button class="primary" onclick="saveExpense()">Simpan Pengeluaran</button>
+
+  <h3>Ringkasan Pengeluaran</h3>
+  <div class="row">
+   <div class="stat">Hari ini<h2 id="dailyExpense">Rp0</h2></div>
+   <div class="stat">Minggu ini<h2 id="weeklyExpense">Rp0</h2></div>
+   <div class="stat">Bulan ini<h2 id="monthlyExpense">Rp0</h2></div>
+  </div>
+  <div class="panel">
+   <b>Keuntungan Bersih Bulan Ini</b>
+   <h2 id="netProfit">Rp0</h2>
+   <p class="small">Penjualan yang sudah lunas dikurangi pengeluaran bulan ini.</p>
+  </div>
+  <h3>Daftar Pengeluaran</h3>
+  <div id="expenseTable"></div>
+  <button class="primary no-print" onclick="printExpenses()">🖨️ Cetak Laporan Pengeluaran</button>
+ </div>
+
+ <div id="tab-sales" class="panel hidden">
+  <h3>📈 Rekap Penjualan</h3>
+  <div id="salesSummary"></div>
+ </div>
+</section>
+
+<footer>
+ <h3>🌭 Gulungin</h3>
+ <p>Telur Gulung Enak, Harga Bersahabat!</p>
+ <small>© 2026 Gulungin</small>
+</footer>
+<div id="toast"></div>
+
+<script>
+const money=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+const today=()=>new Date().toLocaleDateString('en-CA');
+
+let products=JSON.parse(localStorage.getItem('gu_products'))||[
+ {id:1,name:'Telur Gulung Original',price:10000,stock:50,image:'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=600'},
+ {id:2,name:'Telur Gulung Sosis',price:12000,stock:40,image:'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600'},
+ {id:3,name:'Telur Gulung Bakso',price:12000,stock:35,image:'https://images.unsplash.com/photo-1547592180-85f173990554?w=600'},
+ {id:4,name:'Telur Gulung Bihun',price:10000,stock:40,image:'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=600'},
+ {id:5,name:'Telur Gulung Keju',price:15000,stock:30,image:'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=600'},
+ {id:6,name:'Telur Gulung Mix',price:18000,stock:25,image:'https://images.unsplash.com/photo-1547592180-85f173990554?w=600'}
+];
+
+let orders=JSON.parse(localStorage.getItem('gu_orders'))||[];
+let expenses=JSON.parse(localStorage.getItem('gu_expenses'))||[];
+let cart=[];
+let roleNow='';
+
+function persist(){
+ localStorage.setItem('gu_products',JSON.stringify(products));
+ localStorage.setItem('gu_orders',JSON.stringify(orders));
+ localStorage.setItem('gu_expenses',JSON.stringify(expenses));
+}
+
+function toast(msg){
+ let t=document.getElementById('toast');
+ t.textContent=msg;t.style.display='block';
+ setTimeout(()=>t.style.display='none',2500);
+}
+
+function showPage(id){
+ document.querySelectorAll('body>section').forEach(s=>s.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+ if(id==='home')renderProducts();
+ if(id==='cart')renderCart();
+ if(id==='checkout')renderCheckout();
+}
+
+function renderProducts(){
+ document.getElementById('productList').innerHTML=products.map(p=>`
+ <div class="card">
+  <img src="${p.image}" onerror="this.src='https://placehold.co/500x300?text=Telur+Gulung'">
+  <h3>${p.name}</h3>
+  <p class="price">${money(p.price)} / porsi</p>
+  <p class="small">Stok: ${p.stock} porsi</p>
+  <button class="primary" onclick="addCart(${p.id})" ${p.stock<=0?'disabled':''}>+ Tambah</button>
+ </div>`).join('');
+}
+
+function addCart(id){
+ let p=products.find(x=>x.id===id);
+ if(!p||p.stock<=0)return toast('Stok habis!');
+ let item=cart.find(x=>x.id===id);
+ if(item){
+  if(item.qty>=p.stock)return toast('Jumlah melebihi stok!');
+  item.qty++;
+ }else cart.push({...p,qty:1, sauce:'Saus pedas',spicy:'Sedang'});
+ updateCartCount();
+ toast('Menu ditambahkan ke keranjang!');
+}
+
+function updateCartCount(){
+ document.getElementById('cartCount').textContent=cart.reduce((a,b)=>a+b.qty,0);
+}
+
+function renderCart(){
+ let el=document.getElementById('cartItems');
+ if(!cart.length){el.innerHTML='Keranjang masih kosong.';return;}
+ el.innerHTML=cart.map((p,i)=>`
+ <div class="row">
+  <div>
+   <b>${p.name}</b><br>${money(p.price)} × ${p.qty}
+   <label>Saus</label>
+   <select onchange="cart[${i}].sauce=this.value">
+    <option ${p.sauce==='Saus pedas'?'selected':''}>Saus pedas</option>
+    <option ${p.sauce==='Saus tomat'?'selected':''}>Saus tomat</option>
+    <option ${p.sauce==='Mayones'?'selected':''}>Mayones</option>
+    <option ${p.sauce==='Saus BBQ'?'selected':''}>Saus BBQ</option>
+    <option ${p.sauce==='Tanpa saus'?'selected':''}>Tanpa saus</option>
+   </select>
+   <label>Tingkat pedas</label>
+   <select onchange="cart[${i}].spicy=this.value">
+    <option ${p.spicy==='Tidak pedas'?'selected':''}>Tidak pedas</option>
+    <option ${p.spicy==='Sedang'?'selected':''}>Sedang</option>
+    <option ${p.spicy==='Pedas'?'selected':''}>Pedas</option>
+    <option ${p.spicy==='Extra pedas'?'selected':''}>Extra pedas</option>
+   </select>
+  </div>
+  <div>
+   <button onclick="changeQty(${i},-1)">−</button>
+   ${p.qty}
+   <button onclick="changeQty(${i},1)">+</button>
+   <button class="danger" onclick="removeCart(${i})">Hapus</button>
+  </div>
+ </div><hr>`).join('')+
+ `<h3>Total: ${money(cart.reduce((s,p)=>s+p.price*p.qty,0))}</h3>`;
+}
+
+function changeQty(i,n){
+ let p=cart[i],stock=products.find(x=>x.id===p.id);
+ if(n>0&&p.qty>=stock.stock)return toast('Stok tidak mencukupi');
+ p.qty+=n;
+ if(p.qty<=0)cart.splice(i,1);
+ renderCart();updateCartCount();
+}
+function removeCart(i){cart.splice(i,1);renderCart();updateCartCount();}
+
+function getTotals(){
+ let subtotal=cart.reduce((s,p)=>s+p.price*p.qty,0);
+ let v=Number(document.getElementById('voucher').value);
+ let discount=v===10?Math.floor(subtotal*.1):Math.min(v,subtotal);
+ let shipping=Number(document.getElementById('shipping').value);
+ return {subtotal,discount,shipping,total:subtotal-discount+shipping};
+}
+function renderCheckout(){
+ let t=getTotals();
+ document.getElementById('checkoutSummary').innerHTML=`
+ <hr><p>Subtotal: ${money(t.subtotal)}</p>
+ <p>Diskon: -${money(t.discount)}</p>
+ <p>Ongkir: ${money(t.shipping)}</p>
+ <h3>Total pembayaran: ${money(t.total)}</h3>`;
+}
+
+function placeOrder(){
+ if(!cart.length)return toast('Keranjang masih kosong!');
+ let buyer=document.getElementById('buyer').value.trim();
+ let phone=document.getElementById('phone').value.trim();
+ let address=document.getElementById('address').value.trim();
+ if(!buyer||!phone||!address)return toast('Lengkapi data pembeli!');
+ for(let item of cart){
+  let p=products.find(x=>x.id===item.id);
+  if(!p||p.stock<item.qty)return toast('Stok '+item.name+' tidak mencukupi');
+ }
+ let t=getTotals();
+ let payment=document.getElementById('payment').value;
+ products.forEach(p=>{
+  let item=cart.find(x=>x.id===p.id);
+  if(item)p.stock-=item.qty;
+ });
+ let order={
+  id:'GU-'+Date.now(),
+  date:today(),buyer,phone,address,
+  items:cart.map(x=>({...x})),
+  ...t,payment,
+  paymentStatus:payment==='COD'?'Belum dibayar':'Menunggu konfirmasi',
+  status:'Pesanan diterima'
+ };
+ orders.unshift(order);
+ persist();
+ cart=[];updateCartCount();
+ document.getElementById('trackingInfo').innerHTML=`
+ <h3>Nomor transaksi: ${order.id}</h3>
+ <p>Nama: ${buyer}</p><p>WhatsApp: ${phone}</p>
+ <p>Alamat: ${address}</p>
+ <h4>Detail pesanan</h4>
+ ${order.items.map(i=>`<p>${i.name} x ${i.qty}<br>Saus: ${i.sauce}, ${i.spicy}<br>${money(i.price*i.qty)}</p>`).join('')}
+ <hr><p>Subtotal: ${money(t.subtotal)}</p>
+ <p>Diskon: ${money(t.discount)}</p><p>Ongkir: ${money(t.shipping)}</p>
+ <h3>Total: ${money(t.total)}</h3>
+ <p>Pembayaran: ${payment}</p>
+ <p>Status: ${order.status}</p>
+ ${payment==='QRIS'?'<p>QRIS DEMO</p><div style="font-size:50px;text-align:center">▦ ▩ ▦<br>▩ ▦ ▩<br>▦ ▩ ▦</div><p class="small">Kode QR ini hanya ilustrasi, bukan kode pembayaran sungguhan.</p>':''}
+ ${payment==='Transfer Bank'?'<p>Rekening demo Gulungin: 1234567890</p>':''}`;
+ showPage('tracking');
+}
+
+function login(){
+ let r=document.getElementById('role').value;
+ let u=document.getElementById('username').value;
+ let p=document.getElementById('password').value;
+ if((r==='owner'&&u==='owner'&&p==='owner123')||
+    (r==='cashier'&&u==='kasir'&&p==='kasir123')){
+  roleNow=r;
+  document.getElementById('dashRole').textContent=r==='owner'?'Owner':'Kasir';
+  document.querySelectorAll('.ownerOnly').forEach(x=>x.classList.toggle('hidden',r!=='owner'));
+  showPage('dashboard');dashTab('orders');
+  toast('Login berhasil!');
+ }else toast('Username atau password salah!');
+}
+
+function logout(){roleNow='';showPage('home');}
+function dashTab(tab){
+ ['orders','products','expenses','sales'].forEach(x=>{
+  document.getElementById('tab-'+x).classList.toggle('hidden',x!==tab);
+ });
+ renderDashboard();
+}
+function renderDashboard(){
+ renderOrders();renderManageProducts();renderExpenses();renderSales();
+}
+
+function renderOrders(){
+ document.getElementById('orderTable').innerHTML=orders.length?
+ `<table><tr><th>Transaksi</th><th>Pembeli</th><th>Pesanan</th><th>Total</th><th>Pembayaran</th><th>Status</th><th>Aksi</th></tr>
+ ${orders.map(o=>`
+ <tr>
+ <td>${o.id}<br>${o.date}</td>
+ <td>${o.buyer}<br>${o.phone}<br>${o.address}</td>
+ <td>${o.items.map(i=>`${i.name} x${i.qty} (${i.sauce})`).join('<br>')}</td>
+ <td>${money(o.total)}</td>
+ <td>${o.payment}<br>${o.paymentStatus}
+ ${o.paymentStatus!=='Lunas'?`<button onclick="markPaid('${o.id}')">Tandai lunas</button>`:''}</td>
+ <td>${o.status}</td>
+ <td>
+ <select onchange="updateOrder('${o.id}',this.value)">
+ ${['Pesanan diterima','Sedang dibuat','Siap diambil','Dalam pengiriman','Selesai','Dibatalkan'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}
+ </select>
+ <button onclick="printReceipt('${o.id}')">Cetak struk</button>
+ </td></tr>`).join('')}</table>`:'Belum ada pesanan.';
+}
+
+function markPaid(id){
+ let o=orders.find(x=>x.id===id);
+ if(o){o.paymentStatus='Lunas';persist();renderDashboard();toast('Pembayaran ditandai lunas');}
+}
+function updateOrder(id,status){
+ let o=orders.find(x=>x.id===id);if(!o)return;
+ o.status=status;
+ if(status==='Selesai'&&o.payment==='COD')o.paymentStatus='Lunas';
+ persist();renderDashboard();toast('Status pesanan diperbarui');
+}
+
+function printReceipt(id){
+ let o=orders.find(x=>x.id===id);if(!o)return;
+ let w=window.open('','_blank');
+ w.document.write(`<html><body style="font-family:Arial;padding:20px">
+ <h2>🌭 GULUNGIN</h2><h3>STRUK PEMBELIAN</h3>
+ <p>${o.id}<br>${o.date}</p><hr>
+ <p>Pembeli: ${o.buyer}<br>${o.phone}<br>${o.address}</p><hr>
+ ${o.items.map(i=>`<p>${i.name} x ${i.qty}<br>${i.sauce} - ${i.spicy}<br>${money(i.price*i.qty)}</p>`).join('')}
+ <hr><p>Subtotal: ${money(o.subtotal)}</p>
+ <p>Diskon: ${money(o.discount)}</p><p>Ongkir: ${money(o.shipping)}</p>
+ <h3>Total: ${money(o.total)}</h3>
+ <p>${o.payment} - ${o.paymentStatus}</p><p>Terima kasih!</p>
+ </body></html>`);
+ w.document.close();w.print();
+}
+
+function renderManageProducts(){
+ document.getElementById('manageProducts').innerHTML=`
+ <h3>Daftar Menu</h3><table>
+ <tr><th>Menu</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr>
+ ${products.map(p=>`<tr><td>${p.name}</td><td>${money(p.price)}</td><td>${p.stock}</td>
+ <td><button onclick="editProduct(${p.id})">Edit</button>
+ <button class="danger" onclick="deleteProduct(${p.id})">Hapus</button></td></tr>`).join('')}
+ </table>`;
+}
+
+function saveProduct(){
+ let name=document.getElementById('pname').value.trim();
+ let price=Number(document.getElementById('pprice').value);
+ let stock=Number(document.getElementById('pstock').value);
+ if(!name||price<=0||stock<0)return toast('Lengkapi data menu!');
+ let image=document.getElementById('pimage').value.trim();
+ let file=document.getElementById('pfile').files[0];
+ function finish(img){
+  let id=Number(document.getElementById('editId').value);
+  if(id){
+   let p=products.find(x=>x.id===id);
+   Object.assign(p,{name,price,stock,image:img||p.image});
+  }else{
+   products.push({id:Date.now(),name,price,stock,image:img||'https://placehold.co/500x300?text=Gulungin'});
+  }
+  persist();
+  ['pname','pprice','pstock','pimage','editId'].forEach(x=>document.getElementById(x).value='');
+  document.getElementById('pfile').value='';
+  renderDashboard();toast('Menu berhasil disimpan!');
+ }
+ if(file){
+  let reader=new FileReader();
+  reader.onload=e=>finish(e.target.result);
+  reader.readAsDataURL(file);
+ }else finish(image);
+}
+
+function editProduct(id){
+ let p=products.find(x=>x.id===id);if(!p)return;
+ document.getElementById('pname').value=p.name;
+ document.getElementById('pprice').value=p.price;
+ document.getElementById('pstock').value=p.stock;
+ document.getElementById('pimage').value=p.image;
+ document.getElementById('editId').value=id;
+ window.scrollTo(0,0);
+}
+function deleteProduct(id){
+ if(confirm('Hapus menu ini?')){
+  products=products.filter(p=>p.id!==id);
+  persist();renderDashboard();
+ }
+}
+
+function saveExpense(){
+ let name=document.getElementById('ename').value.trim();
+ let qty=Number(document.getElementById('eqty').value);
+ let price=Number(document.getElementById('eprice').value);
+ let date=document.getElementById('edate').value;
+ if(!name||qty<=0||price<=0||!date)return toast('Lengkapi data pengeluaran!');
+ let id=Number(document.getElementById('expenseEdit').value);
+ let data={
+  name,qty,price,date,
+  category:document.getElementById('ecat').value,
+  total:qty*price
+ };
+ if(id){
+  let e=expenses.find(x=>x.id===id);
+  Object.assign(e,data);
+ }else{
+  expenses.unshift({id:Date.now(),...data});
+ }
+ persist();
+ ['ename','eprice','edate','expenseEdit'].forEach(x=>document.getElementById(x).value='');
+ document.getElementById('eqty').value=1;
+ renderExpenses();renderSales();
+ toast('Pengeluaran berhasil disimpan!');
+}
+
+function editExpense(id){
+ let e=expenses.find(x=>x.id===id);if(!e)return;
+ document.getElementById('ename').value=e.name;
+ document.getElementById('eqty').value=e.qty;
+ document.getElementById('eprice').value=e.price;
+ document.getElementById('edate').value=e.date;
+ document.getElementById('ecat').value=e.category;
+ document.getElementById('expenseEdit').value=id;
+}
+function deleteExpense(id){
+ if(confirm('Hapus pengeluaran ini?')){
+  expenses=expenses.filter(e=>e.id!==id);
+  persist();renderExpenses();renderSales();
+ }
+}
+
+function weekStart(d){
+ let x=new Date(d+'T00:00:00');
+ x.setDate(x.getDate()-(x.getDay()+6)%7);
+ return x.toLocaleDateString('en-CA');
+}
+function sum(arr){return arr.reduce((s,x)=>s+Number(x.total||0),0);}
+
+function renderExpenses(){
+ let now=today(),month=now.slice(0,7),week=weekStart(now);
+ document.getElementById('dailyExpense').textContent=money(sum(expenses.filter(e=>e.date===now)));
+ document.getElementById('weeklyExpense').textContent=money(sum(expenses.filter(e=>e.date>=week&&e.date<=now)));
+ document.getElementById('monthlyExpense').textContent=money(sum(expenses.filter(e=>e.date.startsWith(month))));
+ let income=sum(orders.filter(o=>o.date.startsWith(month)&&o.paymentStatus==='Lunas'));
+ let cost=sum(expenses.filter(e=>e.date.startsWith(month)));
+ document.getElementById('netProfit').textContent=money(income-cost);
+ document.getElementById('expenseTable').innerHTML=expenses.length?
+ `<table><tr><th>Tanggal</th><th>Nama</th><th>Kategori</th><th>Jumlah</th><th>Total</th><th>Aksi</th></tr>
+ ${expenses.map(e=>`<tr><td>${e.date}</td><td>${e.name}</td><td>${e.category}</td><td>${e.qty}</td><td>${money(e.total)}</td>
+ <td><button onclick="editExpense(${e.id})">Edit</button>
+ <button class="danger" onclick="deleteExpense(${e.id})">Hapus</button></td></tr>`).join('')}</table>`:'Belum ada pengeluaran.';
+}
+
+function renderSales(){
+ let paid=orders.filter(o=>o.paymentStatus==='Lunas');
+ let total=sum(paid.map(o=>({total:o.total})));
+ document.getElementById('salesSummary').innerHTML=`
+ <div class="row">
+  <div class="stat">Total pesanan<h2>${orders.length}</h2></div>
+  <div class="stat">Transaksi lunas<h2>${paid.length}</h2></div>
+  <div class="stat">Penjualan lunas<h2>${money(total)}</h2></div>
+ </div>
+ <h3>Riwayat Transaksi</h3>
+ <table><tr><th>Nomor</th><th>Tanggal</th><th>Pembeli</th><th>Total</th><th>Status</th></tr>
+ ${orders.map(o=>`<tr><td>${o.id}</td><td>${o.date}</td><td>${o.buyer}</td><td>${money(o.total)}</td><td>${o.paymentStatus}</td></tr>`).join('')}
+ </table>`;
+}
+
+function printExpenses(){
+ let w=window.open('','_blank');
+ w.document.write(`<html><body style="font-family:Arial;padding:20px">
+ <h2>Laporan Pengeluaran Gulungin</h2>
+ <p>Tanggal cetak: ${today()}</p>
+ <table border="1" cellpadding="8" cellspacing="0" width="100%">
+ <tr><th>Tanggal</th><th>Nama</th><th>Kategori</th><th>Jumlah</th><th>Total</th></tr>
+ ${expenses.map(e=>`<tr><td>${e.date}</td><td>${e.name}</td><td>${e.category}</td><td>${e.qty}</td><td>${money(e.total)}</td></tr>`).join('')}
+ </table>
+ <h3>Total Pengeluaran: ${money(sum(expenses))}</h3>
+ </body></html>`);
+ w.document.close();w.print();
+}
+
+document.getElementById('edate').value=today();
+renderProducts();
+</script>
+</body>
+</html>
